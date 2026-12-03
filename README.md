@@ -1,6 +1,21 @@
 # test-prototype
 
-A Next.js web app with login and logout, using **Supabase** for the database and authentication and **Vercel** for hosting.
+**Access Requests**: a portal for requesting and approving access to reporting tables and reports. Built with Next.js, **Supabase** (database and auth) and **Vercel** (hosting).
+
+Provisioning access happens in a separate operations system. This app only records requests, replies and decisions.
+
+## Roles and tracks
+
+- **Regular** users submit requests and see their active and past requests with status.
+- **Admins** reply in a request's thread, ask for more info, approve, reject, and mark report access as set up.
+
+| Track | Step 1 | Step 2 | Step 3 |
+| --- | --- | --- | --- |
+| Report access | Report user submits | Line manager (admin) approves | Operations (admin) marks access set up |
+| Report maintenance | Reporting analyst requests role/schema/table access | Operations (admin) grants and logs it | Analyst confirms access verified |
+
+Statuses: Awaiting review → (Info requested ↔ Awaiting review) → Approved → Complete, or Rejected / Cancelled.
+The rules live in the database (`change_request_status()` and row level security), so they hold even if someone calls the API directly.
 
 ## Stack
 
@@ -19,7 +34,10 @@ A Next.js web app with login and logout, using **Supabase** for the database and
 | `src/app/login/page.tsx` | Login and sign-up form. |
 | `src/app/login/actions.ts` | Server actions: `login`, `signup`, `logout`. |
 | `src/app/auth/confirm/route.ts` | Handles the link in the sign-up confirmation email. |
-| `src/app/page.tsx` | Home page for signed-in users, with a Log out button. |
+| `src/app/(portal)/` | Signed-in pages: overview, my requests, new request, request detail, admin review queue. |
+| `src/app/(portal)/requests/actions.ts` | Server actions: submit, reply, change status. |
+| `src/lib/requests.ts` | Track steps, status labels and which actions each role can take. |
+| `supabase/migrations/` | Database tables, triggers, status rules and row level security. |
 
 Every page is private by default. To add a public page, add its path to `PUBLIC_PATHS` in `src/lib/supabase/proxy.ts`.
 In any server component, `await getCurrentUser()` returns the signed-in user (or `null`).
@@ -37,7 +55,19 @@ In any server component, `await getCurrentUser()` returns the signed-in user (or
    - **Redirect URLs**: add `http://localhost:3000/**` and `https://*-<your-vercel-team>.vercel.app/**` (for preview deploys) and your production URL with `/**`.
 5. Email confirmation is on by default under **Authentication > Sign In / Providers > Email**. Leave it on, or turn off "Confirm email" while prototyping so sign-up logs you in right away.
 
-### 2. Run locally
+### 2. Create the database tables
+
+1. In Supabase, open **SQL Editor > New query**.
+2. Paste the contents of `supabase/migrations/20261203000000_access_requests.sql` and click **Run**.
+3. Make yourself an admin (use your login email):
+
+   ```sql
+   update public.profiles set role = 'admin' where email = 'you@example.com';
+   ```
+
+Everyone who signs up afterwards starts as a regular user. Run the same `update` to promote someone, or set `role = 'regular'` to demote.
+
+### 3. Run locally
 
 ```bash
 cp .env.example .env.local   # then paste your URL and key into .env.local
@@ -47,7 +77,7 @@ npm run dev
 
 Open http://localhost:3000. You will be sent to `/login`.
 
-### 3. Vercel
+### 4. Vercel
 
 1. At [vercel.com/new](https://vercel.com/new), import the `test-prototype` GitHub repo. Framework preset: Next.js (detected automatically).
 2. Under **Environment Variables**, add both variables for Production, Preview and Development:
