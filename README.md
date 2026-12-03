@@ -54,6 +54,7 @@ Open http://localhost:3000. You will be sent to `/login`.
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 3. Deploy. Every push to `main` redeploys production; every pull request gets a preview URL.
+4. Whenever you add or change an environment variable, redeploy (Deployments > ⋯ > Redeploy). `NEXT_PUBLIC_` values are built into the site, so a missing one shows up as an Internal Server Error until the next deploy.
 
 Alternatively, Vercel's Supabase integration (Vercel > Integrations > Supabase) can add the environment variables for you.
 
